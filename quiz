@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Romantic Quiz</title>
+  <style>
+    body {
+      background: linear-gradient(120deg, #f6d365, #fda085);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      position: relative;
+    }
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1;
+      font-size: 2em;
+      opacity: 0.75;
+      animation: floatHearts 10s linear infinite;
+      user-select: none;
+    }
+    @keyframes floatHearts {
+      0% { transform: translateY(100vh) scale(0.7) rotate(-12deg); opacity: 0;}
+      20% { opacity: 0.75; }
+      50% { opacity: 1; }
+      100% { transform: translateY(-5vh) scale(1) rotate(18deg); opacity: 0;}
+    }
+    #quiz-container {
+      position: relative;
+      background: rgba(255,255,255,0.9);
+      border-radius: 16px;
+      box-shadow: 0 4px 30px rgba(255, 105, 203, 0.5);
+      max-width: 460px;
+      width: 95vw;
+      margin: 40px auto;
+      padding: 30px 20px 40px 20px;
+      z-index: 10;
+    }
+    h2, h3 {
+      color: #d81e74;
+      margin-top: 0;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    button {
+      margin: 18px 6px 4px 0;
+      padding: 10px 28px;
+      background: linear-gradient(90deg, #fc65a0, #fd90c1 70%, #b07ffc);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s ease, transform 0.15s ease;
+      box-shadow: 0 2px 12px rgb(196 47 114 / 0.4);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button:hover:not(:disabled) {
+      background: #ba3f92;
+      transform: scale(1.05);
+    }
+    input {
+      margin: 12px auto 14px auto;
+      font-size: 1em;
+      border-radius: 9px;
+      width: 95%;
+      padding: 10px 12px;
+      border: 2px solid #fbb0d9;
+      outline: none;
+      box-shadow: 0 4px 8px rgba(255, 20, 100, 0.12);
+    }
+    .memory-container {
+      text-align: center;
+      margin-top: 12px;
+      margin-bottom: 14px;
+      user-select: none;
+    }
+    .memory-card {
+      width: 130px;
+      height: 130px;
+      perspective: 1100px;
+      margin: 8px 5px;
+      cursor: pointer;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .memory-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s ease;
+      transform-style: preserve-3d;
+    }
+    .memory-card.flipped .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+    .memory-card-front,
+    .memory-card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      backface-visibility: hidden;
+    }
+    .memory-card-front {
+      background: #e9549b;
+      color: white;
+      font-size: 3.2em;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-shadow: 0 0 2px #fff;
+    }
+    .memory-card-back {
+      transform: rotateY(180deg);
+      background: white;
+      box-shadow: 0 0 8px rgb(226 36 120 / 0.25);
+    }
+    .memory-card-back img {
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+    }
+    #jigsaw-container {
+      position: relative;
+      width: 380px;
+      height: 380px;
+      margin: 20px auto 14px;
+      border-radius: 18px;
+      box-shadow: 0 6px 14px rgba(255, 99, 180, 0.3);
+      touch-action: none;
+      user-select: none;
+    }
+    .puzzle-piece {
+      position: absolute;
+      border-radius: 10px;
+      cursor: grab;
+      box-shadow: 1px 1px 6px rgba(195, 42, 117, 0.6);
+      transition: box-shadow 0.3s ease;
+    }
+    .puzzle-piece.dragging {
+      cursor: grabbing;
+      box-shadow: 0 0 18px #ff4081;
+      z-index: 10;
+    }
+    .puzzle-piece.snapped {
+      box-shadow: 0 0 16px #5f0080;
+      cursor: default;
+    }
+    #end-message {
+      font-size: 1.3em;
+      background: #facde9;
+      border-radius: 18px;
+      padding: 30px 20px;
+      margin-top: 32px;
+      box-shadow: 0 0 30px rgba(227, 54, 109, 0.4);
+      color: #b60f66;
+      font-weight: 600;
+      line-height: 1.5;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div id="flowers"></div>
+<div id="quiz-container"></div>
+
+<script>
+for(let i=0; i<18; i++) {
+  let heart = document.createElement('div');
+  heart.className = "particle";
+  heart.textContent = ["💜","💗","💖","💙","💞","💓","💕"][Math.floor(Math.random()*7)];
+  heart.style.left = (Math.random()*96)+"vw";
+  heart.style.animationDuration = (6.5 + Math.random()*4.5)+'s';
+  heart.style.fontSize = (1.7 + Math.random()*1.5)+'em';
+  document.body.appendChild(heart);
+}
+const memoryCardImages = [
+  "E:/personal/Psychology/Dark psychology/Us/IMG-20251114-WA0032.jpg",
+  "E:/personal/Psychology/Dark psychology/Us/IMG-20251114-WA0034.jpg",
+  "E:/personal/Psychology/Dark psychology/Us/IMG-20251114-WA0035.jpg",
+  "E:/personal/Psychology/Dark psychology/Us/Screenshot 2025-11-06 221956.png"
+];
+const jigsawImage = "E:/personal/Psychology/Dark psychology/Us/IMG-20251114-WA0033.jpg";
+const kissingVideo = "E:/personal/Psychology/Dark psychology/Us/VID-20251114-WA0016.mp4";
+const finalMemeImage = "final_meme.png";
+const quiz = { user: {} };
+
+function show(step) {
+  const qc = document.getElementById('quiz-container');
+  switch(step) {
+    case 0:
+      qc.innerHTML = `<h2>Where star meets fire, that's where I exist.</h2>
+      <p>Welcome my sweetest girlfriend, hope you are feeling loved today. Let's see how deep our love is.</p>
+      <button id="continueBtn">Continue</button>`;
+      document.getElementById('continueBtn').onclick = () => show(1);
+      break;
+    case 1:
+      qc.innerHTML = `<h3>Memory Card Challenge</h3>
+      <div id="memory-game" class="memory-container"></div>`;
+      setupMemoryGame();
+      break;
+    case 2:
+      qc.innerHTML = `<h3>When is our marriage anniversary?</h3>
+      <input id="anniv" placeholder="Type your answer" />
+      <button id="annivSubmit" disabled>Submit</button>`;
+      const annivInput = document.getElementById('anniv');
+      const annivSubmit = document.getElementById('annivSubmit');
+      annivInput.oninput = () => {
+        annivSubmit.disabled = annivInput.value.trim() === '';
+      };
+      annivSubmit.onclick = () => {
+        const v = annivInput.value.trim();
+        const correctDate = "10/11/2025";
+        if (!v) alert("Answer required!");
+        else if (v === correctDate) show(3);
+        else alert("Incorrect anniversary date. Please try again.");
+      };
+      break;
+    case 3:
+      qc.innerHTML = `<p>Happy you know the difference between relationship anniversary and marriage anniversary. You're the best! 💕</p>
+      <video id="kissingVideo" controls autoplay>
+        <source src="${kissingVideo}" type="video/mp4" />
+      </video>
+      <button id="videoContinue" disabled>Waiting for video to finish...</button>`;
+      const video = document.getElementById('kissingVideo');
+      const videoContinue = document.getElementById('videoContinue');
+      video.onended = () => {
+        videoContinue.disabled = false;
+        videoContinue.textContent = 'Continue';
+      };
+      videoContinue.onclick = () => {
+        if (!videoContinue.disabled) show(4);
+      };
+      break;
+    case 4:
+      qc.innerHTML = `<h3>Jigsaw Puzzle Challenge</h3>
+      <div id="jigsaw-container"></div>
+      <div id="jigsaw-message"></div>`;
+      setupJigsaw();
+      break;
+
+    case 5:
+      qc.innerHTML = `<h3>When was the last time you craved for me?</h3>
+      <input id="crave" placeholder="Type your answer" />
+      <button id="craveSubmit" disabled>Submit</button>`;
+      const craveInput = document.getElementById('crave');
+      const craveSubmit = document.getElementById('craveSubmit');
+      craveInput.oninput = () => {
+        craveSubmit.disabled = craveInput.value.trim() === '';
+      };
+      craveSubmit.onclick = () => show(6);
+      break;
+
+    case 6:
+      qc.innerHTML = `<p>Really??</p><button id="yupBtn">Yupp</button>`;
+      document.getElementById('yupBtn').onclick = () => show(7);
+      break;
+
+    case 7:
+      qc.innerHTML = `<div style="background:#4d2439; color:white; padding:40px; border-radius:10px;">
+      Don't worry honey I'm craving for you as well and I'll try to end those cravings next time we meet.
+      </div><button id="craveContBtn">Continue</button>`;
+      document.getElementById('craveContBtn').onclick = () => show(8);
+      break;
+
+    case 8:
+      quiz.user.heartCount = 0;
+      qc.innerHTML = `<div style="font-size:3em;text-align:center;" id="heart-box">❤️</div>
+      <p id="heart-msg">Tap the heart 10 times</p>`;
+      document.getElementById('heart-box').onclick = tapHeart;
+      break;
+
+    case 9:
+      qc.innerHTML = `<h3>Out of 100%, how badly do you want to marry me?</h3>
+      <input id="marryPercent" type="number" min="1" max="100" placeholder="Type your answer" />
+      <button id="marrySubmit" disabled>Submit</button>`;
+      const marryPercentInput = document.getElementById('marryPercent');
+      const marrySubmitBtn = document.getElementById('marrySubmit');
+      marryPercentInput.oninput = () => {
+        marrySubmitBtn.disabled = marryPercentInput.value.trim() === '';
+      };
+      marrySubmitBtn.onclick = () => {
+        const p = Number(marryPercentInput.value);
+        if (!p || p < 1 || p > 100) return alert("Enter valid percent (1-100)");
+        quiz.user.marryPercent = p;
+        show(10);
+      };
+      break;
+
+    case 10:
+      qc.innerHTML = `<p>Sachii me meri jaan 🥹❤️</p>
+      <button id="yesBtn">Yes</button>
+      <button id="noBtn">No</button>`;
+      document.getElementById('yesBtn').onclick = () => { quiz.user.percentYes = true; show(11); };
+      document.getElementById('noBtn').onclick = () => { quiz.user.percentYes = false; show(11); };
+      break;
+
+    case 11:
+      const percentMsg = quiz.user.percentYes
+        ? "I want to marry you at the earliest"
+        : "I know you wanna marry me really bad, don't lie darling🫂❤️";
+      qc.innerHTML = `<p>${percentMsg}</p>
+      <button id="cont12">Continue</button>`;
+      document.getElementById('cont12').onclick = () => show(12);
+      break;
+
+    case 12:
+      qc.innerHTML = `<h3>Access next question with fingerprint</h3>
+      <button id="fingerBtn">Simulate Fingerprint</button>`;
+      document.getElementById('fingerBtn').onclick = () => show(13);
+      break;
+
+    case 13:
+      qc.innerHTML = `<h3>Do you ever think I'm gonna leave you?</h3>
+      <button id="leaveYes">Yes</button>
+      <button id="leaveNo">No</button>`;
+      document.getElementById('leaveYes').onclick = () => { quiz.user.leaveYou = 'yes'; show(14); };
+      document.getElementById('leaveNo').onclick = () => { quiz.user.leaveYou = 'no'; show(14); };
+      break;
+
+    case 14:
+      const msg14Text = quiz.user.leaveYou === 'yes'
+        ? "Aap milo mujhe agli baar itna pyaar krunga na yeh sab nikal jayega dimaag me se🙄"
+        : "Bhot khush hu yrrr ki maine aapki overthinking khatam krdi 🥹🫶";
+      qc.innerHTML = `<p>${msg14Text}</p>
+      <button id="cont15">Continue</button>`;
+      document.getElementById('cont15').onclick = () => show(15);
+      break;
+
+    case 15:
+      qc.innerHTML = `<h3>How long can you hold your breath? (seconds)</h3>
+      <input id="holdTime" type="number" min="0" max="180" placeholder="Type your answer" />
+      <button id="holdSubmit" disabled>Submit</button>`;
+      const holdTimeInput = document.getElementById('holdTime');
+      const holdSubmitBtn = document.getElementById('holdSubmit');
+      holdTimeInput.oninput = () => {
+        holdSubmitBtn.disabled = holdTimeInput.value.trim() === '';
+      };
+      holdSubmitBtn.onclick = () => {
+        const h = Number(holdTimeInput.value);
+        if (!h || h < 1 || h > 180) return alert("Enter time in seconds, 1-180.");
+        quiz.user.hold = h;
+        show(16);
+      };
+      break;
+    case 16:
+      const hold = quiz.user.hold || 0;
+      let msg16Text;
+      if (hold < 30) msg16Text = "Ohh I will help you improve it.";
+      else if (hold < 60) msg16Text = "Damn honey you're good";
+      else if (hold < 90) msg16Text = "That's awesome baby girl";
+      else msg16Text = "Even I can't hold in that long sweetie";
+      qc.innerHTML = `<p>${msg16Text}</p>
+      <button id="cont17">Continue</button>`;
+      document.getElementById('cont17').onclick = () => show(17);
+      break;
+
+    case 17:
+      qc.innerHTML = `<h3>If you can kiss for ${quiz.user.hold || "__"} seconds, which kiss would you like?</h3>
+      <button id="frenchBtn">French kiss (not proper)</button><br>
+      <button id="lipsBtn">Lips kiss</button><br>
+      <button id="tonguesBtn">Lips kiss but with tongues🫣</button><br>
+      <button id="hoodieBtn">Hoodie french kiss</button>`;
+      document.getElementById('frenchBtn').onclick =
+      document.getElementById('lipsBtn').onclick =
+      document.getElementById('tonguesBtn').onclick =
+      document.getElementById('hoodieBtn').onclick = () => show(18);
+      break;
+
+    case 18:
+      qc.innerHTML = `<h3>What's my birthday? (DD/MM/YYYY)</h3>
+      <input id="bdayanswer" placeholder="DD/MM/YYYY" />
+      <p id="birthdayMsg" style="color:red;margin-top:6px"></p>
+      <button id="bdaySubmit" disabled>Submit</button>`;
+      const bdayInput = document.getElementById('bdayanswer');
+      const bdaySubmit = document.getElementById('bdaySubmit');
+      const birthdayMsg = document.getElementById('birthdayMsg');
+      bdayInput.oninput = () => {
+        bdaySubmit.disabled = bdayInput.value.trim() === '';
+        birthdayMsg.innerText = '';
+      };
+      bdaySubmit.onclick = () => {
+        const correctBirthday = "4/4/2008";
+        if (bdayInput.value.trim() === correctBirthday) {
+          show(19);
+        } else {
+          birthdayMsg.style.color = "red";
+          birthdayMsg.innerText = "Nope, that's not my birthday!";
+        }
+      };
+      break;
+
+    case 19:
+      qc.innerHTML = `<h3>If you wanna be my wife, how much would you support me to get permission from your parents?</h3>
+      <input id="support" placeholder="Type your answer" />
+      <button id="supportSubmit" disabled>Submit</button>`;
+      const supportInput = document.getElementById('support');
+      const supportSubmitBtn = document.getElementById('supportSubmit');
+      supportInput.oninput = () => {
+        supportSubmitBtn.disabled = supportInput.value.trim() === '';
+      };
+      supportSubmitBtn.onclick = () => show(20);
+      break;
+
+    case 20:
+      qc.innerHTML = `<h3>Will you be my wife?</h3>
+      <button id="wifeYes">Yes</button>
+      <button id="wifeNo">No</button>`;
+      document.getElementById('wifeYes').onclick = () => { quiz.user.wifeYes = true; show(21); };
+      document.getElementById('wifeNo').onclick = () => { quiz.user.wifeYes = false; show(21); };
+      break;
+
+    case 21:
+      qc.innerHTML = `<div style="text-align:center;"><button id="seeMsgBtn">See Message</button></div>`;
+      document.getElementById('seeMsgBtn').onclick = () => show(22);
+      break;
+
+    case 22:
+      qc.innerHTML = `
+        <div id="end-message" style="margin-top:30px;">
+        <!-- Edit your last message below! -->
+        You are the most important person in my life..<br />
+        I love you so so so much wifeyyy🥹🫀🫶🫣 you're my everything and I'm never gonna give up on you
+        </div>
+      `;
+      break;
+    default:
+      qc.innerHTML = "<p>Error: Unknown step!</p>";
+  }
+}
+
+function tapHeart() {
+  quiz.user.heartCount = (quiz.user.heartCount || 0) + 1;
+  const heartMsg = document.getElementById('heart-msg');
+  if (quiz.user.heartCount < 10) {
+    heartMsg.innerText = `Taps: ${quiz.user.heartCount}/10`;
+  } else {
+    document.getElementById('heart-box').style.opacity = 0.3;
+    heartMsg.innerHTML = `Heart bursts! Wedding ring revealed <span style="font-size:1.8em;">💍</span>`;
+    setTimeout(() => show(9), 900);
+  }
+}
+
+function setupMemoryGame() {
+  const memoryGame = document.getElementById('memory-game');
+  const cardsData = [...memoryCardImages, ...memoryCardImages]
+    .map(src => ({ src, id: Math.random() }))
+    .sort(() => 0.5 - Math.random());
+
+  let flippedCards = [];
+  let matchedPairs = 0;
+
+  memoryGame.innerHTML = '';
+  cardsData.forEach(cardData => {
+    const card = document.createElement('div');
+    card.className = 'memory-card';
+    card.dataset.image = cardData.src;
+
+    const inner = document.createElement('div');
+    inner.className = 'memory-card-inner';
+
+    const front = document.createElement('div');
+    front.className = 'memory-card-front';
+    front.textContent = "?";
+
+    const back = document.createElement('div');
+    back.className = 'memory-card-back';
+    const img = document.createElement('img');
+    img.src = cardData.src;
+    back.appendChild(img);
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    card.appendChild(inner);
+
+    card.addEventListener('click', () => {
+      if (flippedCards.length < 2 && !card.classList.contains('flipped')) {
+        card.classList.add('flipped');
+        flippedCards.push(card);
+        if (flippedCards.length === 2) checkMatch();
+      }
+    });
+
+    memoryGame.appendChild(card);
+  });
+
+  function checkMatch() {
+    const [card1, card2] = flippedCards;
+    if (card1.dataset.image === card2.dataset.image) {
+      matchedPairs++;
+      flippedCards = [];
+      if (matchedPairs === memoryCardImages.length) {
+        memoryGame.innerHTML = `<p style="font-size:1.4em; color:#d45baf;">Well done my queen I'm proud of you💞</p>`;
+        setTimeout(() => show(2), 1600);
+      }
+    } else {
+      setTimeout(() => {
+        card1.classList.remove('flipped');
+        card2.classList.remove('flipped');
+        flippedCards = [];
+      }, 1000);
+    }
+  }
+}
+
+function setupJigsaw() {
+  const container = document.getElementById('jigsaw-container');
+  const jigsawMsg = document.getElementById('jigsaw-message');
+  container.innerHTML = '';
+  jigsawMsg.innerHTML = '';
+  const rows = 3, cols = 3;
+  const pieceWidth = container.clientWidth / cols;
+  const pieceHeight = container.clientHeight / rows;
+  const pieces = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const piece = document.createElement('div');
+      piece.className = 'puzzle-piece';
+      piece.style.width = pieceWidth + 'px';
+      piece.style.height = pieceHeight + 'px';
+      piece.style.backgroundImage = `url('${jigsawImage}')`;
+      piece.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+      piece.style.backgroundPosition = `-${c * 100}% -${r * 100}%`;
+
+      piece.style.left = `${Math.random() * (container.clientWidth - pieceWidth)}px`;
+      piece.style.top = `${Math.random() * (container.clientHeight - pieceHeight)}px`;
+
+      piece.dataset.correctLeft = c * pieceWidth;
+      piece.dataset.correctTop = r * pieceHeight;
+
+      piece.draggable = true;
+      piece.addEventListener('dragstart', dragStart);
+      piece.addEventListener('dragend', dragEnd);
+
+      container.addEventListener('dragover', dragOver);
+      container.addEventListener('drop', drop);
+
+      container.appendChild(piece);
+      pieces.push(piece);
+    }
+  }
+
+  let draggedPiece = null;
+
+  function dragStart(e) {
+    draggedPiece = e.target;
+    e.dataTransfer.setData('text/plain', '');
+    setTimeout(() => draggedPiece.style.visibility = 'hidden', 0);
+  }
+
+  function dragEnd(e) {
+    draggedPiece.style.visibility = 'visible';
+    const left = parseFloat(draggedPiece.style.left);
+    const top = parseFloat(draggedPiece.style.top);
+    const correctLeft = parseFloat(draggedPiece.dataset.correctLeft);
+    const correctTop = parseFloat(draggedPiece.dataset.correctTop);
+    const tolerance = 20;
+
+    if (Math.abs(left - correctLeft) < tolerance && Math.abs(top - correctTop) < tolerance) {
+      draggedPiece.style.left = correctLeft + 'px';
+      draggedPiece.style.top = correctTop + 'px';
+      draggedPiece.classList.add('snapped');
+      draggedPiece.draggable = false;
+      draggedPiece.removeEventListener('dragstart', dragStart);
+      draggedPiece.removeEventListener('dragend', dragEnd);
+      checkComplete();
+    }
+    draggedPiece = null;
+  }
+
+  function dragOver(e) {
+    e.preventDefault();
+  }
+
+  function drop(e) {
+    e.preventDefault();
+    if (!draggedPiece) return;
+    const containerRect = container.getBoundingClientRect();
+    const newLeft = e.clientX - containerRect.left - (parseFloat(draggedPiece.style.width) / 2);
+    const newTop = e.clientY - containerRect.top - (parseFloat(draggedPiece.style.height) / 2);
+    draggedPiece.style.left = Math.min(Math.max(0, newLeft), container.clientWidth - draggedPiece.clientWidth) + 'px';
+    draggedPiece.style.top = Math.min(Math.max(0, newTop), container.clientHeight - draggedPiece.clientHeight) + 'px';
+  }
+
+  function checkComplete() {
+    const allSnapped = pieces.every(piece => piece.classList.contains('snapped'));
+    if (allSnapped) {
+      jigsawMsg.innerHTML = '<p style="font-size:1.25em;color:#db137c;margin:18px">Puzzle solved! You make everything complete 💞</p><button id="jigsawContinue">Continue</button>';
+      document.getElementById('jigsawContinue').onclick = () => show(5);
+    }
+  }
+}
+
+show(0);
+</script>
+</body>
+</html>
